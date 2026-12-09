@@ -1,165 +1,374 @@
-# FraudLens
-End-to-end credit card fraud detection in Python using ML, feature engineering, threshold tuning, and an interactive prediction UI.
+#  FraudLens — Credit Card Fraud Detection
 
-# FraudLens — Credit Card Fraud Detection
+FraudLens is a machine learning project focused on detecting fraudulent credit card transactions in a highly imbalanced dataset.
 
-##  Project Overview
+The project explores transaction patterns, investigates the relationship between transaction characteristics and fraud, and compares different classification models. It also includes an interactive prediction interface built with `ipywidgets`.
 
-FraudLens is a machine learning project designed to detect potentially fraudulent credit card transactions in a highly imbalanced dataset.
+The main challenge is not simply achieving high accuracy, but identifying fraudulent transactions while keeping false alarms under control.
 
-The project explores transaction behavior, applies statistical analysis and feature engineering, and builds supervised machine learning models to distinguish fraudulent transactions from legitimate ones.
-
-Special attention is given to the class imbalance problem and the importance of selecting an appropriate classification threshold rather than relying only on the default threshold of 0.5.
+---
 
 ##  Project Objectives
 
-- Explore and understand credit card transaction data.
-- Identify patterns and characteristics associated with fraudulent transactions.
-- Apply feature engineering to extract useful information.
-- Investigate relationships between transaction amounts and fraud probability.
-- Apply statistical hypothesis testing.
+- Explore and understand credit card transaction patterns.
+- Investigate the effect of transaction amount and time-related features on fraud.
+- Apply statistical methods to examine differences between fraudulent and legitimate transactions.
 - Explore transaction patterns using PCA and K-Means clustering.
-- Train and compare multiple machine learning classification models.
-- Optimize the classification threshold using validation data.
-- Evaluate the selected model on unseen test data.
-- Build an interactive interface for testing fraud predictions.
+- Train and compare supervised machine learning models.
+- Optimize classification thresholds using validation data.
+- Evaluate the selected model on an untouched test set.
+- Build an interactive interface for testing transaction predictions.
 
-##  Dataset
-
-The project uses a credit card transactions dataset stored as:
-
-`creditcard.csv`
-
-The dataset contains transaction-related features, including:
-
-- `Time`: Time elapsed between transactions in the dataset.
-- `Amount`: Transaction amount.
-- `V1` to `V28`: Anonymized numerical features.
-- `Class`: Target variable:
-  - `0`: Legitimate transaction.
-  - `1`: Fraudulent transaction.
-
-The dataset is highly imbalanced, meaning fraudulent transactions represent a very small proportion of all transactions.
-
-**Note:** The dataset file is not included in this repository. You must provide it before running the notebook.
+---
 
 ##  Project Workflow
 
-### 1. Data Loading and Cleaning
+The project follows these main stages:
 
-- Load the dataset using Pandas.
-- Inspect the dataset structure and data types.
-- Check for missing values.
-- Detect and remove duplicate records.
-- Examine the distribution of the target variable.
+```text
+                 Credit Card Dataset
+                          |
+                    Data Cleaning
+                          |
+                 Exploratory Data Analysis
+                          |
+                  Feature Engineering
+                          |
+              Statistical Analysis
+                          |
+                 PCA & K-Means
+                          |
+                Data Splitting
+                          |
+                Model Training
+                          |
+              Validation & Comparison
+                          |
+               Threshold Optimization
+                          |
+                 Model Selection
+                          |
+                 Final Test Evaluation
+                          |
+                 Model Serialization
+                          |
+               Interactive Prediction
+```
 
-### 2. Exploratory Data Analysis (EDA)
+---
 
-Explore the characteristics of the dataset through visualizations and descriptive statistics:
+##  Dataset Overview
 
-- Fraudulent versus legitimate transaction counts.
-- Transaction amount distributions.
-- Transaction amount statistics for each class.
-- Transaction time distribution.
-- Fraud patterns across different hours.
-
-### 3. Feature Engineering
-
-Create additional features to support data analysis and modeling:
+The dataset contains credit card transactions with the following main features:
 
 | Feature | Description |
 |---|---|
-| `Hour` | Extracted hour from the transaction time. |
-| `Amount_Category` | Groups transactions into amount ranges. |
-| `High_Amount_Flag` | Indicates whether the transaction amount exceeds 1000. |
-| `Amount_log` | Log-transformed transaction amount using `log1p`. |
-| `Time_Diff` | Difference between consecutive transaction times after sorting. |
+| `Time` | Seconds elapsed between a reference point and the transaction |
+| `V1` – `V28` | Anonymized numerical features |
+| `Amount` | Transaction amount |
+| `Class` | Target variable: 0 for legitimate, 1 for fraudulent |
 
-### 4. Conditional Probability and Statistical Analysis
+### Dataset Statistics
 
-Investigate the relationship between transaction amounts and fraud occurrence.
+After removing duplicate records:
+
+| Metric | Value |
+|---|---:|
+| Original transactions | 284,807 |
+| Duplicate records removed | 1,081 |
+| Remaining transactions | 283,726 |
+| Legitimate transactions | 283,253 |
+| Fraudulent transactions | 473 |
+| Fraud percentage | 0.1667% |
+
+No missing values were found in the dataset.
+
+### Class Imbalance
+
+Fraudulent transactions represent only a very small portion of the data. This makes the problem a highly imbalanced classification task.
+
+As a result, accuracy alone is not sufficient to evaluate model performance.
+
+---
+
+##  Exploratory Data Analysis
+
+The EDA stage investigates:
+
+- Class distribution.
+- Transaction amount distribution.
+- Amount differences between legitimate and fraudulent transactions.
+- Transaction activity over time.
+- Fraud counts and fraud rates across different hours.
+
+### Key Findings
+
+**1. Transaction Amounts**
+
+The average transaction amount was higher for fraudulent transactions, but the median was lower.
+
+| Statistic | Fraud | Legitimate |
+|---|---:|---:|
+| Mean amount | 123.87 | 88.41 |
+| Median amount | 9.82 | 22.00 |
+
+This difference suggests that a small number of large fraudulent transactions affect the average. Therefore, transaction amount alone is not a reliable indicator of fraud.
+
+**2. Fraud Activity by Hour**
+
+Fraud transactions are not evenly distributed throughout the day.
+
+For example:
+- Hour 2 recorded 48 fraudulent transactions, with a fraud rate of approximately 1.451%.
+- Hour 11 recorded 53 fraudulent transactions, with a fraud rate of approximately 0.316%.
+
+Looking at fraud rates alongside fraud counts gives a more meaningful picture because the total number of transactions differs between hours.
+
+**3. Amount-Based Fraud Probability**
+
+The overall fraud rate is approximately 0.1667%.
+
+The Very High amount category (above 1,000) recorded a fraud rate of approximately 0.3066%, around 1.84 times the overall rate.
+
+However, the absolute probability remains low. A high transaction amount should not automatically be treated as fraudulent.
+
+---
+
+##  Feature Engineering
+
+Several additional features were created to explore transaction behavior:
+
+| Feature | Purpose |
+|---|---|
+| `Hour` | Extract the hour of the transaction |
+| `Amount_Category` | Group transactions into amount ranges |
+| `High_Amount_Flag` | Flag transactions with an amount above 1,000 |
+| `Amount_log` | Apply `log(1 + Amount)` to reduce amount skewness |
+| `Time_Diff` | Calculate the time gap between consecutive transactions |
+
+**Important:** Not all engineered features were used by the supervised models. The final model feature set consists of `V1`–`V28`, `Amount_log`, and `Time_Diff`.
+
+---
+
+##  Statistical Analysis
+
+Statistical tests were used to investigate whether transaction characteristics differ between legitimate and fraudulent transactions.
 
 The analysis includes:
 
-- Conditional fraud probability across transaction amount categories.
-- Fraud counts and fraud rates.
-- Lift calculations.
-- Normalized cross-tabulation.
-- Welch's t-test.
-- Mann–Whitney U test.
-- Chi-square test.
-- Cohen's d effect size.
+- Welch's t-test for comparing means when variances may differ.
+- Mann–Whitney U test as a non-parametric comparison.
+- Welch's t-test on log-transformed transaction amounts.
+- Cohen's d to examine effect size.
+- Chi-square test for the relationship between amount category and transaction class.
 
-These analyses help investigate whether transaction characteristics differ between fraudulent and legitimate transactions.
+### Selected Results
 
-### 5. Dimensionality Reduction and Clustering
+| Test | p-value |
+|---|---:|
+| Welch's t-test on Amount | 0.003217 |
+| Mann–Whitney U on Amount | 0.00002686 |
+| Welch's t-test on log Amount | 0.001973 |
+| Mann–Whitney U on Time_Diff | 2.49 × 10⁻⁸ |
+| Chi-square: Amount Category vs Class | 8.199 × 10⁻²⁰ |
 
-Apply unsupervised learning techniques to explore the dataset:
+These results indicate statistically significant differences or associations in the analyzed features. However, statistical significance does not necessarily mean that a feature is sufficiently useful for predicting fraud on its own.
 
-- StandardScaler for feature scaling.
-- Principal Component Analysis (PCA) for dimensionality reduction.
-- K-Means clustering to group transactions.
-- Cluster summaries to explore differences between groups.
+---
 
-### 6. Supervised Machine Learning
+##  Dimensionality Reduction & Clustering
 
-The notebook uses a stratified train-validation-test split to preserve the class distribution across the three subsets.
+PCA and K-Means were explored to investigate the structure of transaction data without relying on supervised labels for clustering.
 
-The implemented classification models are:
+### PCA
+- StandardScaler was fitted using training data.
+- PCA was fitted on scaled training data.
+- The analysis found that 27 principal components were needed to explain 95% of the variance.
 
-| Model | Purpose |
-|---|---|
-| Logistic Regression | Baseline classification model. |
-| Random Forest | Ensemble learning using multiple decision trees. |
-| HistGradientBoosting | Gradient boosting-based classification. |
+### K-Means
+- Five principal components were used as input.
+- K-Means was configured with four clusters.
+- Clusters were analyzed according to transaction count, fraud count, fraud rate, and average amount.
 
-### 7. Model Evaluation and Threshold Optimization
+The clustering analysis provided another perspective on transaction patterns, but it did not produce a clean separation between fraudulent and legitimate transactions.
 
-Because the dataset is highly imbalanced, model evaluation focuses on metrics beyond accuracy.
+---
 
-The notebook investigates:
+##  Supervised Machine Learning
 
-- Precision
-- Recall
-- F1-score
-- Precision-Recall AUC (PR-AUC)
-- Precision-Recall curves
-- Confusion matrix and classification reports
+The supervised learning stage uses the following features:
 
-The classification threshold is optimized using validation data to improve the balance between precision and recall.
+```python
+V1, V2, ..., V28, Amount_log, Time_Diff
+```
 
-The test set is reserved for evaluating the selected model after the validation-based selection process.
+The data was divided using stratified sampling:
 
-### 8. Final Model Selection and Export
+| Split | Number of Transactions |
+|---|---:|
+| Training | 170,235 |
+| Validation | 56,745 |
+| Testing | 56,746 |
 
-The best-performing implemented model is selected based on validation performance.
+Stratification preserves the class distribution across the three sets.
 
-The final artifact is saved as:
+### Models Compared
 
-`fraud_detection_artifact.joblib`
+1. Logistic Regression
+2. Random Forest
+3. HistGradientBoosting
+4. XGBoost
 
-It contains:
+Logistic Regression uses a pipeline containing `StandardScaler` and `class_weight='balanced'`. Random Forest and HistGradientBoosting also use class-weighting strategies to account for class imbalance.
 
-- The selected trained model.
-- The selected model name.
-- The optimized classification threshold.
-- The feature names required for prediction.
+---
 
-### 9. Interactive Fraud Prediction Interface
+##  Model Evaluation & Comparison
 
-The notebook includes an interactive interface built with `ipywidgets`.
+The project uses several evaluation metrics:
 
-The interface allows users to:
+- **Precision:** How many transactions predicted as fraud were actually fraudulent?
+- **Recall:** How many actual fraudulent transactions were detected?
+- **F1-score:** Harmonic mean of Precision and Recall.
+- **PR-AUC:** Area under the Precision-Recall curve, particularly useful for imbalanced classification.
+- **ROC-AUC:** Measures the model's ability to distinguish between the two classes.
 
-- Enter transaction feature values.
-- Adjust the classification threshold.
-- Generate predictions.
-- View whether a transaction is classified as potentially fraudulent or legitimate.
-- Test the interface using sample and randomly generated feature values.
+### Validation Results — Best F1 Threshold
 
-The interface uses the saved model artifact for prediction.
+| Model | Threshold | Precision | Recall | F1-score | PR-AUC |
+|---|---:|---:|---:|---:|---:|
+| Logistic Regression | 1.0000 | 0.8642 | 0.7447 | 0.8000 | 0.6920 |
+| Random Forest | 0.4647 | 0.9474 | 0.7660 | 0.8471 | 0.7863 |
+| HistGradientBoosting | 0.9239 | 0.8537 | 0.7447 | 0.7955 | 0.6964 |
+| XGBoost | 0.5175 | 0.8902 | 0.7766 | 0.8295 | 0.7982 |
 
-##  Technologies and Libraries
+These values are from the recorded validation outputs in the notebook.
+
+### Why PR-AUC?
+
+Because the dataset is highly imbalanced, a model can achieve high accuracy while still failing to detect fraudulent transactions.
+
+PR-AUC focuses on the relationship between Precision and Recall, making it a useful primary metric for comparing models in this project.
+
+---
+
+##  Threshold Optimization
+
+A classification model produces probabilities, but a threshold is needed to convert these probabilities into class predictions.
+
+Instead of automatically using 0.5, the project searches for a threshold that maximizes the F1-score on the validation set.
+
+This allows the model's Precision and Recall balance to be adjusted according to the validation results.
+
+**Data leakage prevention:** Threshold selection is performed using validation data. The test set is kept separate for final evaluation.
+
+---
+
+##  Final Model & Test Results
+
+Based on the recorded validation comparison, XGBoost was selected because it achieved the highest PR-AUC among the four compared models.
+
+| Metric | Final Test Result |
+|---|---:|
+| Selected model | XGBoost |
+| Decision threshold | 0.517452 |
+| Precision (Fraud) | 0.9630 |
+| Recall (Fraud) | 0.8211 |
+| F1-score (Fraud) | 0.8864 |
+| Accuracy | 0.9996 |
+| ROC-AUC | 0.9764 |
+| PR-AUC | 0.8647 |
+
+### Confusion Matrix
+
+| | Predicted Legitimate | Predicted Fraud |
+|---|---:|---:|
+| Actual Legitimate | 56,648 | 3 |
+| Actual Fraud | 17 | 78 |
+
+On the held-out test set, the recorded results show that 78 out of 95 fraudulent transactions were detected, with 3 legitimate transactions incorrectly classified as fraudulent.
+
+---
+
+##  Model Export
+
+The selected model is saved using `joblib` in:
+
+```text
+fraud_detection_artifact.joblib
+```
+
+The saved artifact contains:
+
+- Trained model.
+- Model name.
+- Selected decision threshold.
+- Expected feature names and order.
+
+This allows the prediction interface to load the trained model without retraining it every time.
+
+---
+
+##  Interactive Prediction Interface
+
+An interactive interface was created using `ipywidgets`.
+
+It provides:
+- Input fields for the model's required features.
+- A threshold slider.
+- A reset button.
+- A random sample button for demonstration.
+- An analysis button to calculate the fraud probability and display the prediction.
+
+The interface displays:
+- Model name.
+- Predicted transaction status.
+- Fraud probability.
+- Current decision threshold.
+- Default saved threshold.
+
+**Note:** Randomly generated inputs are synthetic demonstration values, not actual credit card transactions. The notebook also tests the interface using a genuine fraudulent transaction from the test set.
+
+---
+
+## 📷 Screenshots
+
+Add screenshots of the actual notebook outputs and interface here.
+
+Suggested sections:
+- Exploratory Data Analysis.
+- PCA and K-Means results.
+- Model comparison.
+- Precision-Recall curves.
+- Feature importance.
+- Interactive prediction interface.
+
+---
+
+##  Limitations 
+
+- The dataset is highly imbalanced, which makes fraud detection challenging.
+- `Time_Diff` represents the gap between consecutive transactions in the entire dataset, not the gap between transactions from the same card. The dataset used here does not provide a card identifier.
+- `Hour`, `Amount_Category`, and `High_Amount_Flag` are used in the exploratory analysis but are not part of the supervised model's final feature set.
+- The XGBoost comparison and final test results appear in the notebook's saved outputs, but the XGBoost training implementation is not currently included in the notebook source. The corresponding training code must be added to make the full workflow reproducible from a fresh run.
+- The PCA loading and summary cells reference `pca2`, which is not defined in the current notebook source and needs correction.
+- The notebook currently uses Google Colab for mounting Google Drive. The dataset path must be adjusted when running locally.
+
+---
+
+##  Future Improvements
+
+- Add the missing XGBoost training implementation and make the model comparison reproducible.
+- Fix the PCA loading and summary cells.
+- Explore additional feature engineering techniques.
+- Investigate other approaches for handling class imbalance.
+- Improve the interactive prediction interface.
+- Evaluate the model on additional data to assess its generalization.
+- Explore more robust validation strategies.
+
+---
+
+##  Technologies Used
 
 - Python
 - NumPy
@@ -168,69 +377,36 @@ The interface uses the saved model artifact for prediction.
 - Seaborn
 - SciPy
 - Scikit-learn
+- XGBoost (recorded comparison output; training code still needs to be added)
 - Joblib
-- IPywidgets
-- Jupyter Notebook / Google Colab
+- Jupyter Notebook
+- Google Colab
+- ipywidgets
 
-##  Getting Started
+---
 
-### 1. Clone the Repository
-
-```bash
-git clone <repository-url>
-cd FraudLens
-```
-
-### 2. Install Dependencies
-
-```bash
-pip install numpy pandas matplotlib seaborn scipy scikit-learn joblib ipywidgets
-```
-
-### 3. Add the Dataset
-
-Place `creditcard.csv` in the location expected by the notebook.
-
-The current notebook contains Google Colab code that searches for the dataset in mounted Google Drive.
-
-If you are running it locally, update the dataset-loading path and skip the Google Drive mounting cell.
-
-### 4. Run the Notebook
-
-Open the notebook using Google Colab or Jupyter Notebook and execute the cells in order.
-
-The notebook will perform data analysis, feature engineering, model training, evaluation, and artifact export.
-
-##  Repository Structure
+##  Project Structure
 
 ```text
 FraudLens/
 │
 ├── FraudLenss_.ipynb
 ├── README.md
-├── CELL_GUIDE.md
-├── creditcard.csv
-└── fraud_detection_artifact.joblib
+├── .gitignore
+├── requirements.txt
+│
+└── creditcard.csv
 ```
 
-The dataset and model artifact are generated or provided separately and may not be included in the repository.
-
-##  Important Notes and Limitations
-
-- The dataset is highly imbalanced, so accuracy alone is not sufficient to assess model quality.
-- Threshold optimization is performed using validation data.
-- The test set should remain separate from model selection and threshold tuning.
-- `Time_Diff` represents the difference between consecutive rows after sorting by transaction time; it is not a per-card transaction interval.
-- Some engineered features are used for analysis and are not necessarily included in the supervised model's feature set.
-- The current notebook implements Logistic Regression, Random Forest, and HistGradientBoosting. XGBoost is not yet implemented.
-- The interactive interface is based on `ipywidgets`, not Streamlit.
-- Randomly generated interface inputs are synthetic examples and should not be interpreted as real transaction records.
-
-##  Prepared by:
-
-- **Yasmine Ibrahem Mohamed**
-- **Salah Ahmed Abdelsabour**
+The dataset is not included in the repository and should be placed locally before running the notebook.
 
 ---
 
-**FraudLens — Exploring transaction patterns and applying machine learning to credit card fraud detection.**
+## Created by:
+
+- Yasmine Ibrahem Mohamed
+- Salah Ahmed Abdelsabour
+
+---
+
+**FraudLens — Exploring transaction behavior and building a machine learning approach to credit card fraud detection.**
