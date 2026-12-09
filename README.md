@@ -331,17 +331,23 @@ The interface displays:
 
 ---
 
-## 📷 Screenshots
-
-Add screenshots of the actual notebook outputs and interface here.
-
-Suggested sections:
 - Exploratory Data Analysis.
+  
+<img width="750" height="393" alt="Class_Distribution" src="https://github.com/user-attachments/assets/a3e62952-e2f5-4947-8e0a-109a6d7fc5a3" />
+
+
 - PCA and K-Means results.
-- Model comparison.
-- Precision-Recall curves.
+<img width="691" height="470" alt="PCA_with_Kmeans" src="https://github.com/user-attachments/assets/a5be981d-36f1-4bfa-a567-27b77fc68d3b" />
+
+- Models comparison.
+
+<img width="1971" height="590" alt="Models_Comparison" src="https://github.com/user-attachments/assets/3d48770a-a2da-4c19-9004-92bc526c93e1" />
+
 - Feature importance.
+  <img width="889" height="590" alt="Most 15 importance features" src="https://github.com/user-attachments/assets/4ad15617-835b-49d9-ba83-9e898c5a5de9" />
+
 - Interactive prediction interface.
+<img width="1392" height="621" alt="image" src="https://github.com/user-attachments/assets/b3aeff54-fe75-4f41-88a7-cecd610696c4" />
 
 ---
 
